@@ -40,7 +40,7 @@ trait OrderEditTrait {
 	 * Product lines that wait for the save. order-update adds them with WC_Order::add_product(), and order-create
 	 * attaches them to the new order.
 	 *
-	 * @var array<int, array{0: \WC_Product, 1: int|float}>
+	 * @var array<int, array{0: \WC_Product, 1: float}>
 	 */
 	private array $products_to_add = array();
 
@@ -235,7 +235,7 @@ trait OrderEditTrait {
 	 */
 	private function add_product_line( \WC_Order $order, array $line ): ?\WP_Error {
 		$product  = wc_get_product( $line['product_id'] );
-		$quantity = $line['quantity'] ?? 1;
+		$quantity = $line['quantity'] ?? 1.0;
 
 		if ( ! $product instanceof \WC_Product ) {
 			return new \WP_Error(
@@ -259,7 +259,6 @@ trait OrderEditTrait {
 		if ( null !== $quantity_error ) {
 			return $quantity_error;
 		}
-		$quantity = wc_stock_amount( $quantity );
 
 		try {
 			wc_get_container()->get( ItemQuantityLimits::class )->validate_new_item_quantity( $quantity, $product );
@@ -303,11 +302,11 @@ trait OrderEditTrait {
 	/**
 	 * Refuse a quantity of 0 or below, or one the store would round, such as 1.5 where the stock amount filter keeps whole units.
 	 *
-	 * @param int|float $quantity Quantity sent by the client.
+	 * @param float $quantity Quantity sent by the client.
 	 * @return null|\WP_Error
 	 */
-	private static function check_line_item_quantity( $quantity ): ?\WP_Error {
-		if ( $quantity > 0 && (float) wc_stock_amount( $quantity ) === (float) $quantity ) {
+	private static function check_line_item_quantity( float $quantity ): ?\WP_Error {
+		if ( $quantity > 0 && (float) wc_stock_amount( $quantity ) === $quantity ) {
 			return null;
 		}
 
